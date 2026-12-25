@@ -1,0 +1,15 @@
+services:
+  nsbot:
+    build: .
+    image: nsbot:latest
+    container_name: nsbot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./inbox:/app/inbox
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
