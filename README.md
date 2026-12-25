@@ -94,8 +94,6 @@ Stop:
 ```bash
 docker compose down
 ```
-
-
 ## CI/CD
 
 Pushing to `main` triggers a GitHub Actions workflow that SSHes into the Linux server, pulls the latest code, rebuilds the Docker image, and restarts the container.
