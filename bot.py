@@ -27,6 +27,7 @@ from menus import MENUS
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 INBOX_DIR = Path("inbox")
 INBOX_DIR.mkdir(exist_ok=True)
