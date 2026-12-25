@@ -1,9 +1,13 @@
 import os
 import time
+import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="Local Agent Bridge")
+
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "llama-3.3-70b-versatile"
 
 
 class ChatRequest(BaseModel):
@@ -47,6 +51,31 @@ async def run_local_agent(
     message: str,
     attachment_path: str | None = None,
 ) -> str:
-    # Wire your agent runner here; keep tool execution gated/sandboxed.
-    attachment = f" attachment={attachment_path}" if attachment_path else ""
-    return f"[{session_id}] Received from {user_id}: {message}{attachment}"
+    api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not api_key:
+        return "GROQ_API_KEY is not set."
+
+    attachment = f"\n[Attached file: {attachment_path}]" if attachment_path else ""
+    user_content = f"{message}{attachment}"
+
+    payload = {
+        "model": GROQ_MODEL,
+        "messages": [
+            {"role": "user", "content": user_content},
+        ],
+        "temperature": 0.7,
+    }
+
+    async with httpx.AsyncClient(timeout=60) as client:
+        resp = await client.post(
+            GROQ_API_URL,
+            json=payload,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+    return data["choices"][0]["message"]["content"].strip()
