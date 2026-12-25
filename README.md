@@ -95,24 +95,6 @@ Stop:
 docker compose down
 ```
 
-## Plugging in an AI backend
-
-Open `agent_api.py` and replace the body of `run_local_agent()` with your agent call:
-
-```python
-async def run_local_agent(
-    session_id: str,
-    user_id: int,
-    message: str,
-    attachment_path: str | None = None,
-) -> str:
-    # Example: call Ollama
-    # Example: call OpenAI
-    # Example: invoke a LangGraph agent
-    ...
-```
-
-The function receives the session ID, Telegram user ID, the message text (with topic prefix if set), and an optional path to a downloaded file.
 
 ## CI/CD
 
