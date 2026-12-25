@@ -28,13 +28,7 @@ jobs:
 
           cd "$DEPLOY_DIR"
 
-          # Write .env from GitHub Secrets (overwrite on every deploy)
-          cat > .env <<EOF
-          TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
-          ALLOWED_USER_IDS=${{ secrets.ALLOWED_USER_IDS }}
-          AGENT_BASE_URL=http://127.0.0.1:7654
-          AGENT_TIMEOUT_S=180
-          EOF
+          # .env is managed manually on the server — never overwritten by CI
 
           # Rebuild image and restart container
           docker compose down --remove-orphans
