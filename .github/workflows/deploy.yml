@@ -7,45 +7,40 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: 192.168.1.5
-          username: ns
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            set -e
+      - name: Write .env
+        run: |
+          cat > /home/ns/ns_telegram_bot/.env <<EOF
+          TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALLOWED_USER_IDS=${{ secrets.ALLOWED_USER_IDS }}
+          AGENT_BASE_URL=http://127.0.0.1:7654
+          AGENT_TIMEOUT_S=180
+          EOF
 
-            DEPLOY_DIR="/home/ns/ns_telegram_bot"
+      - name: Deploy
+        run: |
+          set -e
+          DEPLOY_DIR="/home/ns/ns_telegram_bot"
 
-            # Clone repo if it doesn't exist yet, otherwise pull latest
-            if [ ! -d "$DEPLOY_DIR/.git" ]; then
-              git clone https://github.com/nextscholar-ai/ns_telegram_bot.git "$DEPLOY_DIR"
-            else
-              git -C "$DEPLOY_DIR" fetch origin
-              git -C "$DEPLOY_DIR" reset --hard origin/main
-            fi
+          # Clone repo if it doesn't exist yet, otherwise pull latest
+          if [ ! -d "$DEPLOY_DIR/.git" ]; then
+            git clone https://github.com/nextscholar-ai/ns_telegram_bot.git "$DEPLOY_DIR"
+          else
+            git -C "$DEPLOY_DIR" fetch origin
+            git -C "$DEPLOY_DIR" reset --hard origin/main
+          fi
 
-            cd "$DEPLOY_DIR"
+          cd "$DEPLOY_DIR"
 
-            # Write .env from GitHub Secrets (overwrite on every deploy)
-            cat > .env <<EOF
-            TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
-            ALLOWED_USER_IDS=${{ secrets.ALLOWED_USER_IDS }}
-            AGENT_BASE_URL=http://127.0.0.1:7654
-            AGENT_TIMEOUT_S=180
-            EOF
+          # Rebuild image and restart container
+          docker compose down --remove-orphans
+          docker compose build --no-cache
+          docker compose up -d
 
-            # Rebuild image and restart container
-            docker compose down --remove-orphans
-            docker compose build --no-cache
-            docker compose up -d
-
-            echo "Deploy complete. Container status:"
-            docker compose ps
+          echo "Deploy complete. Container status:"
+          docker compose ps
